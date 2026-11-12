@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-Single entry point:  litreview <command> [args...]
+Single entry point:  snowvault <command> [args...]
 
-    litreview setup      interactive project wizard
-    litreview init DIR   non-interactive scaffold
-    litreview snowball   seeds -> OpenAlex -> vault notes   (snowball_to_vault.py)
-    litreview flag       flag blacklisted notes, then delete (flag_blacklisted.py)
-    litreview delete     delete notes listed in delete_titles (delete_titles.py)
+    snowvault setup      interactive project wizard
+    snowvault init DIR   non-interactive scaffold
+    snowvault snowball   seeds -> OpenAlex -> vault notes   (snowball_to_vault.py)
+    snowvault flag       flag blacklisted notes, then delete (flag_blacklisted.py)
+    snowvault delete     delete notes listed in delete_titles (delete_titles.py)
 
 Run from inside a project directory (or pass --project DIR). All remaining
-arguments are handed to the underlying script, e.g. `litreview snowball --dry-run`.
+arguments are handed to the underlying script, e.g. `snowvault snowball --dry-run`.
 """
 import os
 import sys

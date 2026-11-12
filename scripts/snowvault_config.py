@@ -5,12 +5,12 @@ The scripts (this directory) are the *tool*; a *project* is a directory that
 holds one review's data: its .bib seeds, state, blacklists, and the Obsidian
 vault the notes are written into. Point any script at a project with
 
-    --project DIR            (or the LITREVIEW_PROJECT env var)
+    --project DIR            (or the SNOWVAULT_PROJECT env var)
 
 If neither is given, the current directory is the project.
 
-A project's litreview.toml is optional and every key is optional -- see
-litreview.example.toml for the full list and defaults. Relative paths are
+A project's snowvault.toml is optional and every key is optional -- see
+snowvault.example.toml for the full list and defaults. Relative paths are
 resolved against the project directory.
 """
 
@@ -21,8 +21,8 @@ import tomllib
 from pathlib import Path
 
 TOOL_ROOT = Path(__file__).resolve().parent.parent
-CONFIG_NAME = "litreview.toml"
-USER_KEY_FILE = Path.home() / ".config" / "litreview" / "openalex-api-key.txt"
+CONFIG_NAME = "snowvault.toml"
+USER_KEY_FILE = Path.home() / ".config" / "snowvault" / "openalex-api-key.txt"
 
 DEFAULTS = {
     "paths": {
@@ -65,15 +65,15 @@ DEFAULTS = {
     },
 }
 
-# No litreview.toml found: use the defaults above, relative to the project dir.
+# No snowvault.toml found: use the defaults above, relative to the project dir.
 LEGACY_OVERRIDES = {}
 
 
 def add_project_arg(parser):
     parser.add_argument(
         "--project", default=None, metavar="DIR",
-        help="Project directory holding litreview.toml, bibfiles/, state/, misc/ and the vault "
-             "(default: $LITREVIEW_PROJECT, else the current directory)")
+        help="Project directory holding snowvault.toml, bibfiles/, state/, misc/ and the vault "
+             "(default: $SNOWVAULT_PROJECT, else the current directory)")
 
 
 def _merge(base, over):
@@ -86,7 +86,7 @@ def _merge(base, over):
 def resolve_project_dir(arg):
     if arg:
         return Path(arg).expanduser().resolve()
-    env = os.environ.get("LITREVIEW_PROJECT")
+    env = os.environ.get("SNOWVAULT_PROJECT")
     if env:
         return Path(env).expanduser().resolve()
     return Path.cwd()

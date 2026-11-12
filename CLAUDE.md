@@ -1,11 +1,11 @@
 # CLAUDE.md
 
-`litreview`: seed `.bib` -> OpenAlex semantic-search snowball -> Obsidian notes. Generic tool; read `README.md` first.
+`snowvault`: seed `.bib` -> OpenAlex semantic-search snowball -> Obsidian notes. Generic tool; read `README.md` first.
 
 ## Layout
-- `scripts/` — stdlib-only Python >= 3.11. `litreview_config.py` (all paths/settings, `--project DIR`; add new settings there, not as script constants), `litreview_templates.py` (`{{placeholder}}` renderer), `snowball_to_vault.py`, `flag_blacklisted.py`, `delete_titles.py`, `init_project.py`, `setup.py` (interactive wizard), `lr.py` (`litreview <cmd>` dispatcher).
+- `scripts/` — stdlib-only Python >= 3.11. `snowvault_config.py` (all paths/settings, `--project DIR`; add new settings there, not as script constants), `snowvault_templates.py` (`{{placeholder}}` renderer), `snowball_to_vault.py`, `flag_blacklisted.py`, `delete_titles.py`, `init_project.py`, `setup.py` (interactive wizard), `lr.py` (`snowvault <cmd>` dispatcher).
 - `templates/` — default note templates (+ `README.md` listing variables). A project's `templates/` overrides per file.
-- `litreview.example.toml` — documents every setting and default.
+- `snowvault.example.toml` — documents every setting and default.
 - Project data (bibs, state, vault, keys) never lives in this repo; it lives in a project directory passed with `--project`.
 
 ## Entry kinds

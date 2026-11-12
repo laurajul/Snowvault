@@ -28,7 +28,7 @@ in the vault rather than silently vanishing. Fix the underlying .bib entry
 (add a doi=) and rerun to upgrade it to a real, OpenAlex-linked note later.
 
 Not everything in a .bib is a scholarly work. Entries whose type is listed in
-litreview.toml [resources].types (default: online, misc, artwork, audio,
+snowvault.toml [resources].types (default: online, misc, artwork, audio,
 video, software, dataset, ...) -- or that carry a `% kind: resource` comment
 (`% kind: work` forces the opposite) -- are "resources": web pages, artworks,
 podcasts, etc. They are never sent to OpenAlex title search or snowballed;
@@ -112,7 +112,7 @@ State:
     state/vault_seeds_processed.csv  which seed DOIs have already been run
 
 Usage:
-    python3 snowball_to_vault.py --project ~/reviews/foo   # run against another project
+    python3 snowball_to_vault.py --project ~/snowvault/foo   # run against another project
     python3 snowball_to_vault.py                  # process new seeds in <project>/bibfiles/*.bib
     python3 snowball_to_vault.py --dry-run         # show which seeds would run, with their tier
     python3 snowball_to_vault.py --force           # reprocess seeds already done
@@ -121,7 +121,7 @@ Usage:
     python3 snowball_to_vault.py --default-tier 1  # untagged entries get the full snowball
 
 Requires OPENALEX_API_KEY (env var, the project's api_key_file, or
-~/.config/litreview/openalex-api-key.txt). Project layout: see litreview_config.py.
+~/.config/snowvault/openalex-api-key.txt). Project layout: see snowvault_config.py.
 """
 
 import argparse
@@ -141,8 +141,8 @@ from pathlib import Path
 OPENALEX_BASE = "https://api.openalex.org"
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from litreview_config import add_project_arg, load_config  # noqa: E402
-from litreview_templates import render, yaml_list  # noqa: E402
+from snowvault_config import add_project_arg, load_config  # noqa: E402
+from snowvault_templates import render, yaml_list  # noqa: E402
 
 CFG = load_config()
 REPO_ROOT = CFG.project_dir
@@ -516,7 +516,7 @@ def classify_entry(entry):
     artwork, podcast, software... : own note, never snowballed) or 'skip'
     (@comment/@string/@preamble). Precedence: a `% kind: work|resource`
     comment in the entry > an arXiv id (always a work) > entry type listed
-    in litreview.toml [resources].types > work."""
+    in snowvault.toml [resources].types > work."""
     etype = extract_entry_type(entry)
     if etype in NON_ENTRY_TYPES:
         return "skip"

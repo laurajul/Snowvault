@@ -40,7 +40,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from litreview_config import add_project_arg, load_config  # noqa: E402
+from snowvault_config import add_project_arg, load_config  # noqa: E402
 
 CFG = load_config()
 REPO_ROOT = CFG.project_dir

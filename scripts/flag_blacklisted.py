@@ -18,7 +18,7 @@ silently flag an unrelated person. This is a *review* tool, not an
 auto-deleter: check predatory_flag: true notes by hand before removing
 anything.
 
-Blacklists -- file names are set in litreview.toml under [blacklist], all
+Blacklists -- file names are set in snowvault.toml under [blacklist], all
 relative to misc_dir and all optional:
     journals_csv / publishers_csv   imported lists, "index,name", no header
                                     (e.g. a predatory-journal list; any number of files)
@@ -50,7 +50,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from litreview_config import add_project_arg, load_config  # noqa: E402
+from snowvault_config import add_project_arg, load_config  # noqa: E402
 
 CFG = load_config()
 REPO_ROOT = CFG.project_dir
