@@ -121,7 +121,15 @@ def rel_or_abs(path, root):
 def main():
     print("litreview setup -- press Enter to accept the [default].\n")
 
-    root = Path(ask("Project directory", "./my-review")).expanduser().resolve()
+    print("The project folder holds your data (.bib files, notes, state, config) and is kept\n"
+          "separate from this tool's own folder, so one tool copy can serve many projects.")
+    tool_root = HERE.parent
+    while True:
+        root = Path(ask("Where should the new project folder be created", "~/reviews/my-review")).expanduser().resolve()
+        if root == tool_root or tool_root in root.parents:
+            print(f"  That is inside the tool folder ({tool_root}). Please choose a location outside it.")
+            continue
+        break
     if (root / "litreview.toml").exists():
         sys.exit(f"{root}/litreview.toml already exists -- edit it directly, or pick another directory.")
 
