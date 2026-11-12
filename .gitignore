@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+
+# a project directory created inside this repo (keep projects elsewhere, or ignore them)
+/projects/

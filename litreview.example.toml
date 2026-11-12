@@ -1,0 +1,36 @@
+# litreview.toml -- per-project settings. Every key is optional; values shown are the defaults.
+# Relative paths resolve against the directory this file is in.
+
+[paths]
+vault         = "vault"                  # Obsidian vault: papers/, institutions/, topics/ are written here
+bib_dir       = "bibfiles"               # seed .bib files (all *.bib are read)
+state_dir     = "state"                  # caches / ledgers (vault_state.json, vault_seeds_processed.csv)
+misc_dir      = "misc"                   # blacklists, delete list
+api_key_file  = "misc/api-key.txt"       # falls back to ~/.config/litreview/openalex-api-key.txt
+delete_titles = "misc/delete_titles.txt"
+templates     = "templates"              # your overrides of the default note templates
+
+[snowball]
+default_tier       = 3    # tier for .bib entries without a "% tier: N" comment
+results_per_search = 5    # semantic-search hits per hop
+cap_per_seed       = 40   # max unique papers per seed
+topics_per_paper   = 5
+
+[snowball.tier_hops]      # hops of semantic-search expansion per tier
+1 = 3
+2 = 2
+3 = 0
+
+[resources]               # non-scholarly .bib entries: note only, never snowballed
+types = ["online", "www", "electronic", "webpage", "post", "misc", "artwork", "image",
+         "audio", "video", "movie", "music", "performance", "software", "dataset"]
+lookup_doi = true         # look resource DOIs up on OpenAlex (free) to auto-link papers that cite them
+
+[notes]
+embed_iframe = true       # embed each paper's landing page in its note
+
+[blacklist]               # for flag_blacklisted.py; files relative to misc_dir, all optional
+journals_csv       = []                                  # "index,name" CSVs, no header
+publishers_csv     = []
+institutions_csv   = "blacklist_institutions.csv"        # "name,reason,added_at" with header
+authors_csv        = "blacklist_authors.csv"
