@@ -1,6 +1,6 @@
 ---
 name: snowvault
-description: Literature research with the `snowvault` CLI - topic .bib library, OpenAlex snowball, Obsidian vault. Use when the user wants to add papers, links or sources to a research topic, process the links inbox, start or extend a literature vault in a repo, list/select topics, snowball related work, or asks about .snowvault/, paper/vault/, the research library or tiers.
+description: Literature research with the `snowvault` CLI - topic .bib library, OpenAlex snowball, Obsidian vault. Use when the user pastes a paper or web link (arXiv, DOI, Reddit, YouTube, article...) to file or collect, wants to add papers, links or sources to a research topic, process the links inbox, start or extend a literature vault in a repo, list/select topics, snowball related work, or asks about .snowvault/, paper/vault/, the research library or tiers.
 ---
 
 # snowvault
@@ -20,17 +20,37 @@ details.
 
 ## Common tasks
 
-**Add links / sources to topics.** Append them to the library's `links.txt` under a `[topic-id]`
-heading (`[a, b]` = several topics; `URL | Title | Author | YYYY-MM-DD` for pages that can't be
-fetched), then run `snowvault links --dry-run`, then `snowvault links`. It resolves DOIs/arXiv via
-doi.org, other pages from their metadata, dedupes against the whole library, and prints `KEPT` for
-what it couldn't handle. For each KEPT link: fetch the page yourself and re-add it with
-`| Title | Author | Date`, or fix the heading; an unknown topic id needs the user's OK, then
-`snowvault links --new-topics` (and fill in that file's `% description:` line).
+**The user pastes one or more links (papers, posts, videos, articles), with or without a topic.**
+You don't decide paper vs. web source: the tool does (DOI/arXiv -> snowballable work; Reddit,
+YouTube, X, news, blogs... -> resource note). Your job is the topic:
 
-**Add a paper you already know.** Prefer putting its DOI/arXiv URL into `links.txt` as above. If
-writing BibTeX by hand, append it to `<library>/<topic>.bib`, include `doi =` when known, keep the
-bib key unique across the library, and put `% tier: N` above it only if the user gave a depth.
+1. `snowvault links --dry-run URL...` shows what each link is (title, author, work/resource)
+   without writing anything. `snowvault topics` lists topic ids with descriptions.
+2. Choose topic(s) per link: the ones the user named, else the best match between the link's
+   title/content and the topic descriptions. A link may fit several topics (`--topic a,b`).
+   If nothing fits well, propose a new topic id (kebab-case) + one-line description and ask; with
+   the OK use `--new-topics` and then fill that file's `% description:` line. Ask only when the
+   choice is genuinely unclear; otherwise file it and say where it went.
+3. File them, grouped by topic: `snowvault links --topic ID[,ID2] URL...`
+4. `FAILED` links (paywall, bot block) were saved to the inbox (`<library>/links.txt`) under
+   their topic heading. Read the page yourself (WebFetch); if you get the real title, author and
+   date, edit that inbox line to `URL | Title | Author | YYYY-MM-DD` and run `snowvault links`.
+   Never invent metadata; if the page can't be read, tell the user.
+5. `[no date found]` (common for Reddit/YouTube): if the page shows a date, add `year`/`month`
+   to that entry in the topic file.
+6. Report one line per link: key, work/resource, topic(s). If the user wants it in a project now,
+   remind them of `snowvault add <topic>` + `snowvault snowball --dry-run` in that project.
+
+Quote URLs in shell commands (`?` and `&` break in zsh).
+
+**Process the inbox.** The user can also paste links into the library's `links.txt` under
+`[topic-id]` headings and ask you to process it: `snowvault links --dry-run`, then
+`snowvault links`; handle `KEPT` lines as in step 4 (no heading -> choose a topic as in step 2 and
+add the heading; unknown topic -> ask, then `--new-topics`).
+
+**Add a paper as BibTeX.** Prefer its DOI/arXiv URL via the steps above. If writing BibTeX by
+hand, append it to `<library>/<topic>.bib`, include `doi =` when known, keep the bib key unique
+across the library, and put `% tier: N` above it only if the user gave a depth.
 
 **Start a vault in a repo.** At the repo root: `snowvault init --embed` (creates `.snowvault/` and
 `paper/vault/`; `--vault DIR` to change). Then `snowvault topics` (numbered list) and `snowvault add 1 3 5-7` (numbers or topic ids).

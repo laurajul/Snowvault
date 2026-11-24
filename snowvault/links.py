@@ -3,6 +3,8 @@
 File the links in the library's inbox (<library>/links.txt) into topic .bib files.
 
     snowvault links              process the inbox
+    snowvault links URL... --topic T[,T2]   file these URLs directly (no inbox)
+    snowvault links URL... --dry-run        just show what they resolve to
     snowvault links --dry-run    resolve and show what would be written; change nothing
     snowvault links --new-topics create topic files for unknown [topic] headings
     snowvault links --file F     use another inbox file
@@ -18,13 +20,18 @@ Inbox format (one inbox for all topics):
 How a link is resolved:
   * DOI in the URL (doi.org, publisher /doi/ paths) or an arXiv link: BibTeX from
     doi.org content negotiation -> a scholarly work that snowball can expand from.
+  * YouTube, Vimeo, Reddit, X/Twitter, TikTok, SoundCloud: their oEmbed endpoint
+    (works where the page itself blocks scripts) -> a @misc resource.
   * any other page: its own metadata (citation_* / OpenGraph / JSON-LD tags). A
     citation_doi there is followed as above; citation_title without DOI gives an
     @article/@inproceedings; everything else becomes a @misc resource.
   * already in the library (same URL or DOI): not added again, only copied into
     topics it isn't in yet.
 Handled links are removed from the inbox; failed links, links without a heading
-and unknown topics (without --new-topics) stay, with the reason printed.
+and unknown topics (without --new-topics) stay, with the reason printed. A
+blocked or generic page ("Just a moment...", a bare site name) counts as failed,
+never as metadata. In direct mode, failed URLs are added to the inbox under
+their topic heading so nothing is lost.
 """
 import argparse
 import datetime as dt
@@ -292,6 +299,58 @@ def from_doi(lib, doi, url):
     return etype, key, f
 
 
+OEMBED = [   # (host regex, endpoint taking the URL)
+    (r"(^|\.)(youtube\.com|youtu\.be)$", "https://www.youtube.com/oembed?format=json&url={}"),
+    (r"(^|\.)vimeo\.com$", "https://vimeo.com/api/oembed.json?url={}"),
+    (r"(^|\.)reddit\.com$", "https://www.reddit.com/oembed?url={}"),
+    (r"(^|\.)(twitter\.com|x\.com)$", "https://publish.twitter.com/oembed?omit_script=1&url={}"),
+    (r"(^|\.)tiktok\.com$", "https://www.tiktok.com/oembed?url={}"),
+    (r"(^|\.)soundcloud\.com$", "https://soundcloud.com/oembed?format=json&url={}"),
+]
+MONTH_NAMES = {m: i for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july",
+                                            "august", "september", "october", "november", "december"], 1)}
+JUNK_TITLES = re.compile(r"just a moment|access denied|attention required|are you a robot|verify you are|"
+                         r"captcha|log ?in|sign ?in|page not found|404|403|forbidden|blocked|"
+                         r"enable javascript|^(home|untitled|loading\.*)$", re.I)
+
+
+def looks_generic(title, site, host):
+    """A block page or a bare site name, not the page's real title."""
+    t = re.sub(r"\W+", "", (title or "").lower())
+    names = {re.sub(r"\W+", "", x.lower()) for x in (site, host, host.split(".")[0],
+                                                      host.rsplit(".", 2)[-2] if host.count(".") else host) if x}
+    return not t or t in names or bool(JUNK_TITLES.search(title or ""))
+
+
+def from_oembed(lib, url, endpoint):
+    data = json.loads(http_get(endpoint.format(urllib.parse.quote(url, safe="")), accept="application/json")[0])
+    snippet = html.unescape(re.sub(r"<[^>]+>", " ", data.get("html", "")))
+    title = data.get("title") or ""
+    if not title:   # reddit/X: title is the first link text / the tweet text in the embed html
+        m = re.search(r"<a [^>]*>([^<]{3,})</a>", data.get("html", ""))
+        title = html.unescape(m.group(1)) if m else ""
+        if not m or "twitter" in endpoint:
+            p = re.search(r"<p[^>]*>(.*?)</p>", data.get("html", ""), re.S)
+            title = html.unescape(re.sub(r"<[^>]+>", "", p.group(1))).strip() if p else title
+            title = title[:120] + ("..." if len(title) > 120 else "")
+    host = urllib.parse.urlsplit(url).netloc.removeprefix("www.")
+    site = data.get("provider_name") or host
+    sub = re.search(r"reddit\.com/(r/[^/]+)", url)
+    if sub:
+        site = f"Reddit, {sub.group(1)}"
+    if looks_generic(title, data.get("provider_name", ""), host):
+        raise ValueError("oEmbed gave no usable title")
+    d = re.search(r"(January|February|March|April|May|June|July|August|September|October|November|December)"
+                  r"\s+(\d{1,2}),\s+(\d{4})", snippet)
+    year, month = (d.group(3), MONTHS[MONTH_NAMES[d.group(1).lower()] - 1]) if d else (None, None)
+    author = data.get("author_name")
+    # channel names / handles: keep verbatim (braced), never flip into "Surname, First"
+    f = {"title": tex(title), "author": f"{{{tex(author or site)}}}",
+         "howpublished": tex(site), "year": year, "month": month,
+         "url": norm_url(url), "urldate": dt.date.today().isoformat()}
+    return "misc", make_key(lib, author or site, year, title, site), f
+
+
 def from_page(lib, url, given):
     title, author, date = (given + [None, None, None])[:3]
     meta, site, final = {}, "", url
@@ -319,8 +378,9 @@ def from_page(lib, url, given):
         author = " and ".join(tex(person(a)) for a in re.split(r"\s*;\s*|\s+and\s+", author)) if author else None
     host = urllib.parse.urlsplit(final).netloc.removeprefix("www.")
     site = site or host
-    if not title:
-        raise ValueError("no title found on the page")
+    title = (title or "").strip()
+    if not (given and given[0]) and looks_generic(title, site, host):
+        raise ValueError(f"page looks blocked or generic (title {title!r})")
     year, month = parse_date(date)
     f = {"title": tex(title), "author": author or f"{{{tex(site)}}}", "year": year, "month": month,
          "url": norm_url(final), "urldate": dt.date.today().isoformat()}
@@ -344,6 +404,11 @@ def resolve(lib, url, given):
     m = DOI_RE.search(urllib.parse.unquote(url))
     if m and not given:
         return from_doi(lib, m.group(1).rstrip("."), url)
+    host = urllib.parse.urlsplit(url).netloc.lower().removeprefix("www.")
+    if not any(given):
+        for pat, endpoint in OEMBED:
+            if re.search(pat, host):
+                return from_oembed(lib, url, endpoint)
     return from_page(lib, url, given)
 
 
@@ -372,30 +437,47 @@ def append_entry(path, entry):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("urls", nargs="*", metavar="URL", help="file these URLs directly instead of the inbox")
+    ap.add_argument("--topic", help="direct mode: topic id(s), comma-separated")
     ap.add_argument("--file", help="inbox file (default: <library>/links.txt)")
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--new-topics", action="store_true", help="create topic files for unknown headings")
+    ap.add_argument("--new-topics", action="store_true", help="create topic files for unknown topic ids")
     args = ap.parse_args()
 
     root = library_dir()
     if root is None or not root.is_dir():
         sys.exit("No library set. Run `snowvault library DIR` first.")
     inbox = Path(args.file).expanduser() if args.file else root / "links.txt"
-    if not inbox.exists():
-        sys.exit(f"No inbox at {inbox}.")
-    lines = inbox.read_text(encoding="utf-8").splitlines()
-    items = parse_inbox(lines)
+    direct = bool(args.urls)
+    if direct:
+        topics = [t.strip().removesuffix(".bib") for t in (args.topic or "").split(",") if t.strip()]
+        if not topics and not args.dry_run:
+            sys.exit("Direct mode needs --topic ID[,ID2] (or --dry-run to just see what the URLs are).")
+        missing = [t for t in topics if not (root / f"{t}.bib").exists()]
+        if missing and not args.new_topics:
+            sys.exit(f"Unknown topic(s): {', '.join(missing)}. `snowvault topics` lists them; "
+                     f"--new-topics creates them.")
+        lines = []
+        items = [(None, norm_url(u), [], topics) for u in args.urls]
+    else:
+        if not inbox.exists():
+            sys.exit(f"No inbox at {inbox}.")
+        lines = inbox.read_text(encoding="utf-8").splitlines()
+        items = parse_inbox(lines)
     if not items:
         print(f"{inbox}: no links.")
         return
+    failed_direct = []
     lib = Library(root)
     done, counts = set(), {"added": 0, "copied": 0, "known": 0, "kept": 0}
 
     for i, url, given, topics in items:
         def keep(reason):
             counts["kept"] += 1
-            print(f"  KEPT    {url}\n          {reason}")
-        if not topics:
+            print(f"  {'FAILED' if direct else 'KEPT  '}  {url}\n          {reason}")
+            if direct:
+                failed_direct.append(url)
+        if not topics and not direct:
             keep("no [topic] heading above it")
             continue
         missing = [t for t in topics if not (root / f"{t}.bib").exists()]
@@ -434,12 +516,19 @@ def main():
         counts["added"] += 1
         arxiv = fields.get("doi", "").lower().startswith("10.48550/arxiv")
         kind = "resource" if etype == "misc" and not arxiv else "work"
-        print(f"  ADDED   {key} ({kind}) -> {', '.join(topics)}: {re.sub(r'[{}]', '', fields.get('title', ''))[:70]}")
+        where = ", ".join(topics) or "(no topic given)"
+        nodate = "" if fields.get("year") else "  [no date found]"
+        print(f"  ADDED   {key} ({kind}) -> {where}: {re.sub(r'[{}]', '', fields.get('title', ''))[:70]}{nodate}")
         if args.dry_run:
             print("\n".join("          " + l for l in entry.splitlines()))
         done.add(i)
 
-    if not args.dry_run and done:
+    if direct and failed_direct and not args.dry_run and topics:
+        text = inbox.read_text(encoding="utf-8") if inbox.exists() else ""
+        block = f"[{', '.join(topics)}]\n" + "\n".join(failed_direct)
+        inbox.write_text(text.rstrip("\n") + ("\n\n" if text.strip() else "") + block + "\n", encoding="utf-8")
+        print(f"\n{len(failed_direct)} failed URL(s) added to {inbox} under [{', '.join(topics)}].")
+    if not direct and not args.dry_run and done:
         kept = [l for j, l in enumerate(lines) if j not in done]
         # drop headings left with nothing under them
         out = []
@@ -451,7 +540,7 @@ def main():
             out.append(l)
         inbox.write_text("\n".join(out).rstrip("\n") + "\n", encoding="utf-8")
     print(f"\n{counts['added']} added, {counts['copied']} copied to more topics, {counts['known']} already known, "
-          f"{counts['kept']} left in the inbox" + (" (dry run: nothing written)" if args.dry_run else "") + ".")
+          f"{counts['kept']} {'failed' if direct else 'left in the inbox'}" + (" (dry run: nothing written)" if args.dry_run else "") + ".")
 
 
 if __name__ == "__main__":
