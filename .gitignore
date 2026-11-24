@@ -3,3 +3,5 @@ __pycache__/
 
 # a project directory created inside this repo (keep projects elsewhere, or ignore them)
 /projects/
+dist/
+*.egg-info/

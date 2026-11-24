@@ -2,7 +2,7 @@
 """
 Interactive setup wizard: creates a new literature-review project.
 
-    python3 scripts/setup.py          (or:  snowvault setup)
+    snowvault setup          (or, without installing:  python3 snowvault/setup.py)
 
 Asks where the project lives, which Obsidian vault to write into, where your
 .bib seeds come from (e.g. a Zotero auto-export folder), your OpenAlex API key,
@@ -21,7 +21,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from snowvault_config import USER_KEY_FILE  # noqa: E402
+from snowvault_config import TOOL_ROOT, USER_KEY_FILE  # noqa: E402
 from init_project import BIB_STUB  # noqa: E402
 
 DASHBOARD = '''# Literature dashboard
@@ -123,7 +123,8 @@ def main():
 
     print("The project folder holds your data (.bib files, notes, state, config) and is kept\n"
           "separate from this tool's own folder, so one tool copy can serve many projects.")
-    tool_root = HERE.parent
+    # the repo checkout (or the installed package dir): projects must live outside it
+    tool_root = TOOL_ROOT.parent if (TOOL_ROOT.parent / "pyproject.toml").exists() else TOOL_ROOT
     while True:
         root = Path(ask("Where should the new project folder be created", "~/snowvault/my-review")).expanduser().resolve()
         if root == tool_root or tool_root in root.parents:
@@ -177,7 +178,9 @@ def main():
     copy_tpl = ask_yn("Copy the note templates into the project so you can edit them?", True)
     dash = ask_yn("Create a Dataview dashboard note in the vault?", True)
     git = ask_yn("Run 'git init' in the project?", True)
-    launcher = ask_yn("Install a 'snowvault' command in ~/.local/bin so you can run it from anywhere?", True)
+    installed = shutil.which("snowvault")   # e.g. via `uv tool install -e .`
+    launcher = bool(installed) or ask_yn("Install a 'snowvault' command in ~/.local/bin so you can run it from anywhere?\n"
+                                         "  (alternative: `uv tool install -e <tool repo>`)", True)
 
     # --- do it
     print("\nCreating project...")
@@ -204,7 +207,7 @@ def main():
     if not ignore.exists():
         ignore.write_text("misc/api-key.txt\n__pycache__/\n", encoding="utf-8")
     if copy_tpl:
-        shutil.copytree(HERE.parent / "templates", root / "templates", dirs_exist_ok=True)
+        shutil.copytree(TOOL_ROOT / "templates", root / "templates", dirs_exist_ok=True)
     if dash:
         d = vault / "Literature dashboard.md"
         if d.exists():
@@ -223,7 +226,7 @@ def main():
         subprocess.run(["git", "init", "-q"], cwd=root, check=False)
 
     on_path = True
-    if launcher:
+    if launcher and not installed:
         bindir = Path.home() / ".local" / "bin"
         bindir.mkdir(parents=True, exist_ok=True)
         target = bindir / "snowvault"

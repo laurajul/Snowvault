@@ -9,6 +9,7 @@ publisher: "{{publisher}}"
 {{institutions_yaml}}
 {{topics_yaml}}
 {{origin_yaml}}
+{{tags_yaml}}
 url: "{{url}}"
 seed_doi: "{{seed_doi}}"
 {{antecedent_yaml}}

@@ -8,6 +8,7 @@ publisher: "{{publisher}}"
 {{authors_raw_yaml}}
 {{editors_raw_yaml}}
 {{origin_yaml}}
+{{tags_yaml}}
 url: "{{url}}"
 tier: {{tier}}
 status: unresolved-stub

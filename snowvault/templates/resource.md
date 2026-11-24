@@ -12,6 +12,7 @@ accessed: "{{urldate}}"
 {{authors_raw_yaml}}
 {{editors_raw_yaml}}
 {{origin_yaml}}
+{{tags_yaml}}
 status: unreviewed
 ---
 

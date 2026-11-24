@@ -36,6 +36,7 @@ lookup_doi = true         # look resource DOIs up on OpenAlex (free) to auto-lin
 
 [notes]
 embed_iframe = true       # embed each paper's landing page in its note
+tag_prefix   = "topic"    # tag notes "topic/<seed .bib or library topic>"; "" = no tags
 
 [blacklist]               # for flag_blacklisted.py; files relative to misc_dir, all optional
 journals_csv       = []                                  # "index,name" CSVs, no header

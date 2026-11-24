@@ -27,9 +27,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from snowvault_config import CONFIG_NAME, EMBED_DIR  # noqa: E402
+from snowvault_config import CONFIG_NAME, EMBED_DIR, TOOL_ROOT  # noqa: E402
 
-TEMPLATE = HERE.parent / "snowvault.example.toml"
+TEMPLATE = TOOL_ROOT / "snowvault.example.toml"
 
 BIB_STUB = """% Seed entries. Add '% tier: 1|2|3' above an entry to control snowball depth
 % (1 = deepest, 3 = save the paper only). Untagged entries use default_tier.
@@ -95,7 +95,7 @@ def main():
         (bib_dir / "seeds.bib").write_text(BIB_STUB, encoding="utf-8")
     (root / CONFIG_NAME).write_text(cfg, encoding="utf-8")
     if args.copy_templates:
-        shutil.copytree(HERE.parent / "templates", root / "templates", dirs_exist_ok=True)
+        shutil.copytree(TOOL_ROOT / "templates", root / "templates", dirs_exist_ok=True)
     gi = root / ".gitignore"
     if not gi.exists():
         gi.write_text("misc/api-key.txt\n__pycache__/\n", encoding="utf-8")

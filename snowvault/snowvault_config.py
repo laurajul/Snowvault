@@ -26,7 +26,8 @@ import sys
 import tomllib
 from pathlib import Path
 
-TOOL_ROOT = Path(__file__).resolve().parent.parent
+# the package dir: scripts + templates/ + snowvault.example.toml + skills/ (same in a checkout and installed)
+TOOL_ROOT = Path(__file__).resolve().parent
 CONFIG_NAME = "snowvault.toml"
 USER_CONFIG_DIR = Path.home() / ".config" / "snowvault"
 USER_KEY_FILE = USER_CONFIG_DIR / "openalex-api-key.txt"
@@ -73,6 +74,7 @@ DEFAULTS = {
     },
     "notes": {
         "embed_iframe": True,   # embed the paper's landing page in its note
+        "tag_prefix": "topic",  # origin .bib/topic -> tag "topic/<name>" in notes; "" = no tags
     },
     "blacklist": {
         # all relative to misc_dir; every file optional
@@ -164,6 +166,7 @@ class Config:
         self.resources_dir = self.vault_dir / "resources"
 
         self.embed_iframe = bool(raw["notes"]["embed_iframe"])
+        self.tag_prefix = str(raw["notes"]["tag_prefix"]).strip("/ ")
         b = raw["blacklist"]
         as_list = lambda v: [v] if isinstance(v, str) else list(v)
         self.blacklist_journals = [self.misc_dir / f for f in as_list(b["journals_csv"])]

@@ -717,6 +717,17 @@ def humanize_bib_stem(stem):
     return " ".join(w.capitalize() for w in stem.replace("-", "_").split("_") if w)
 
 
+def origin_tags_yaml(rec):
+    """`tags:` frontmatter from a note's origin (its seed .bib / library topic):
+    "Generative Cinema" -> "topic/generative-cinema" ([notes] tag_prefix; "" = off),
+    so Obsidian can filter and color the graph by topic."""
+    prefix = CFG.tag_prefix
+    if not prefix:
+        return ""
+    tags = [f"{prefix}/" + re.sub(r"[^\w]+", "-", o.lower()).strip("-") for o in rec.get("origin") or []]
+    return yaml_list("tags", list(dict.fromkeys(t for t in tags if not t.endswith("/"))))
+
+
 def add_bib_origin(rec, bib_stems):
     """Record the .bib file(s) a paper's seed came from as rec["origin"]
     (humanized names, e.g. "Media Theory") -- a plain frontmatter field, not
@@ -1047,6 +1058,7 @@ def render_stub_note(rec):
         "authors_raw_yaml": f'authors_raw: "{esc(rec["author"])}"' if rec.get("author") else "",
         "editors_raw_yaml": f'editors_raw: "{esc(rec["editor"])}"' if rec.get("editor") else "",
         "origin_yaml": yaml_list("origin", [esc(o) for o in rec.get("origin") or []]),
+        "tags_yaml": origin_tags_yaml(rec),
         "url": rec.get("url") or "",
         "tier": rec["tier"],
         "bibtex": render_stub_bibtex(rec),
@@ -1094,6 +1106,7 @@ def render_paper_note(rec, state):
         "topics_yaml": yaml_list(
             "topics", [f'[[{state["topics"][t["id"]]["note_name"]}]]' for t in rec["topics"]]),
         "origin_yaml": yaml_list("origin", [esc(o) for o in rec.get("origin") or []]),
+        "tags_yaml": origin_tags_yaml(rec),
         "url": rec["url"],
         "seed_doi": rec["seed_doi"],
         "antecedent_yaml": f'antecedent: "[[{parent_rec["note_name"]}]]"' if parent_rec else "",
@@ -1125,6 +1138,7 @@ def render_resource_note(rec, state):
         "authors_raw_yaml": f'authors_raw: "{esc(rec["author"])}"' if rec.get("author") else "",
         "editors_raw_yaml": f'editors_raw: "{esc(rec["editor"])}"' if rec.get("editor") else "",
         "origin_yaml": yaml_list("origin", [esc(o) for o in rec.get("origin") or []]),
+        "tags_yaml": origin_tags_yaml(rec),
         "links_section": f'## Links\n\n- {rec["url"]}' if rec.get("url") else "",
         "bib_note_section": f'## Bib note\n\n{rec["note"]}' if rec.get("note") else "",
         "bibtex": "\n".join(l for l in rec["bibtex"].split("\n") if not l.lstrip().startswith("%")),

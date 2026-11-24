@@ -12,6 +12,9 @@ Single entry point:  snowvault <command> [args...]
     snowvault topics            list library topics (* = used by this project)
     snowvault add TOPIC...      seed this project from library topics
     snowvault remove TOPIC...
+    snowvault links             file <library>/links.txt into topic .bib files  (links.py)
+
+    snowvault install-skill     teach Claude Code about snowvault (~/.claude/skills/snowvault)
 
 Run from anywhere inside a project (or pass --project DIR). All remaining
 arguments are handed to the underlying script, e.g. `snowvault snowball --dry-run`.
@@ -31,11 +34,34 @@ COMMANDS = {
     "topics": "topics.py",
     "add": "topics.py",
     "remove": "topics.py",
+    "links": "links.py",
 }
 TOPIC_CMDS = {"library", "topics", "add", "remove"}   # topics.py needs the command name
 
 
+def install_skill(args):
+    """Symlink (or --copy) the bundled Claude Code skill into ~/.claude/skills/."""
+    import shutil
+    src = HERE / "skills" / "snowvault"
+    dest = Path.home() / ".claude" / "skills" / "snowvault"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.is_symlink() or dest.exists():
+        if dest.is_symlink() and dest.resolve() == src.resolve():
+            print(f"{dest} already links to {src}")
+            return
+        if "--force" not in args:
+            sys.exit(f"{dest} already exists; rerun with --force to replace it.")
+        shutil.rmtree(dest) if dest.is_dir() and not dest.is_symlink() else dest.unlink()
+    if "--copy" in args:
+        shutil.copytree(src, dest)
+    else:
+        dest.symlink_to(src, target_is_directory=True)
+    print(f"Installed Claude Code skill: {dest} -> {src}" + (" (copy)" if "--copy" in args else ""))
+
+
 def main():
+    if len(sys.argv) >= 2 and sys.argv[1] == "install-skill":
+        return install_skill(sys.argv[2:])
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
         print(__doc__)
         sys.exit(0 if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help") else 2)

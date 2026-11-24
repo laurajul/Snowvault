@@ -1,0 +1,17 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "snowvault"
+version = "0.3.0"
+description = "Seed .bib files -> OpenAlex semantic-search snowball -> Obsidian literature vault"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []          # standard library only
+
+[project.scripts]
+snowvault = "snowvault.lr:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["snowvault"]   # includes templates/, skills/ and snowvault.example.toml inside it
