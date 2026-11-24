@@ -119,7 +119,8 @@ def main():
     if not gi.exists():
         gi.write_text("misc/api-key.txt\n__pycache__/\n", encoding="utf-8")
 
-    look = ("shared Obsidian look applied" if has_look
+    from obsidian import color_name
+    look = (f"shared Obsidian look, accent {color_name(has_look)}" if has_look
             else "tip: `snowvault obsidian save VAULT` makes every new vault look like VAULT")
     print(f"Created project at {root}\n  vault: {resolve(vault)}   (Obsidian: 'Open folder as vault'; {look})\n"
           f"  seeds: {bib_dir}\n"
