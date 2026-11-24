@@ -13,6 +13,8 @@ Single entry point:  snowvault <command> [args...]
     snowvault add TOPIC...      seed this project from library topics (ids or numbers: add 1 3 5-7)
     snowvault remove TOPIC...
     snowvault links             file <library>/links.txt into topic .bib files  (links.py)
+    snowvault destroy           delete this project's vault + .snowvault/ (asks you to type the vault name;
+                                --keep-config keeps config and topics so snowball can rebuild)
 
     snowvault install-skill     teach Claude Code about snowvault (~/.claude/skills/snowvault)
 
@@ -35,6 +37,7 @@ COMMANDS = {
     "add": "topics.py",
     "remove": "topics.py",
     "links": "links.py",
+    "destroy": "destroy.py",
 }
 TOPIC_CMDS = {"library", "topics", "add", "remove"}   # topics.py needs the command name
 

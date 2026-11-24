@@ -77,5 +77,8 @@ smith2024key = 1      # one entry by bib key
   them. Institution/topic notes are rewritten only between their AUTO markers.
 - Don't edit `.snowvault/state/` by hand. To drop papers, list their titles in the delete list and
   run `snowvault delete` (ask first; it's permanent).
+- Never run `snowvault destroy` yourself (it needs a typed confirmation in a terminal anyway). If the
+  user wants to start over, tell them to run `! snowvault destroy` (or `--keep-config` to keep the
+  topics and settings and just rebuild) and explain what it deletes.
 - Never print, commit or move the OpenAlex API key (`~/.config/snowvault/openalex-api-key.txt`).
 - Notes carry `origin:` (the seed's topic) and `tags: [topic/<id>]`, useful for Obsidian queries.

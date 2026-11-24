@@ -42,6 +42,7 @@ Or a standalone project with the interactive wizard: `snowvault setup`. It asks 
 - **Works vs. resources.** Scholarly entries (`@article`, `@book`, `@inproceedings`, anything with an arXiv id, ...) are looked up on OpenAlex and can be snowballed. Everything else (`@online`, `@misc`, `@artwork`, `@audio`, `@video`, `@software`, `@dataset`, ...) is a *resource*: it gets a note in `vault/resources/` built from its own `.bib` fields, and is never sent to OpenAlex title search or snowballed -- even if it has a DOI (kept as metadata). The type list is `[resources].types`; force either way per entry with `% kind: work` / `% kind: resource`.
 - **Cross-references.** A resource note has a "Mentioned in" list of the papers that refer to it (papers see the link through Obsidian's backlinks). Sources: a `% mentioned-in: bibkey1, bibkey2` comment in the entry (bib keys, DOIs or OpenAlex ids), and, for resources with a DOI, any paper whose OpenAlex reference list includes it. A web page cited without a DOI is only linked via `mentioned-in` or your own `[[links]]`.
 - **Templates.** Note layout lives in `snowvault/templates/*.md`. Copy one into `<project>/templates/` and edit (`snowvault init --copy-templates` does it); see `snowvault/templates/README.md` for the placeholders.
+- **Starting over.** `snowvault destroy` deletes the project's vault and `.snowvault/` after listing what goes (including files you wrote yourself) and asking you to type the vault's name; `--keep-config` deletes only the vault and state, so `snowvault snowball` rebuilds with the same topics. It runs only in an interactive terminal and never deletes outside the project (a vault pointed elsewhere is left alone) or anything in the topic library.
 - **Safe to re-run.** Paper notes are never overwritten, so your hand-written notes survive. Institution/topic notes only rewrite the block between the AUTO markers. Progress is tracked in `state/`.
 
 ## Scripts (in `snowvault/`)
@@ -53,6 +54,7 @@ Or a standalone project with the interactive wizard: `snowvault setup`. It asks 
 | `init_project.py` | non-interactive scaffold (`--embed` for an existing repo) |
 | `topics.py` | the shared topic library: `library`, `topics`, `add`, `remove` |
 | `links.py` | `links`: file the library's links inbox into topic `.bib` files |
+| `destroy.py` | `destroy`: delete a project's vault and setup, confirmed by typing the vault name |
 | `snowball_to_vault.py` | seeds -> OpenAlex snowball -> vault notes |
 | `flag_blacklisted.py` | mark notes whose journal/publisher/institution/author is on your blacklists (never auto-deletes) |
 | `delete_titles.py` | permanently delete notes listed in a text file, and drop them from state so they aren't recreated |
