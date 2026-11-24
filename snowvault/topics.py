@@ -70,7 +70,7 @@ def write_project_topics(cfg_path, topics):
     section if needed; the rest of the file (comments included) is left untouched."""
     text = cfg_path.read_text(encoding="utf-8") if cfg_path.exists() else ""
     new = "topics = [" + ", ".join(f'"{t}"' for t in topics) + "]"
-    sec = re.search(r'^\[seeds\]\s*$', text, re.M)
+    sec = re.search(r'^\[seeds\][ \t]*(#[^\n]*)?$', text, re.M)   # header may carry a comment
     if not sec:
         text = text.rstrip("\n") + ("\n\n" if text else "") + f"[seeds]\n{new}\n"
     else:
