@@ -54,7 +54,9 @@ across the library, and put `% tier: N` above it only if the user gave a depth.
 
 **Start a vault in a repo.** At the repo root: `snowvault init "NAME"` (creates `.snowvault/` and
 the vault `paper/NAME/`; `--vault PATH` to put it elsewhere). The folder name is the vault's name in
-Obsidian, so ask the user for a distinctive one if they didn't give it (default: the repo's name). Then `snowvault topics` (numbered list) and `snowvault add 1 3 5-7` (numbers or topic ids).
+Obsidian, so ask the user for a distinctive one if they didn't give it (default: the repo's name).
+If the user saved a shared Obsidian look (`snowvault obsidian`), init applies it; for an existing
+vault: `snowvault obsidian apply` (ask them to close the vault in Obsidian first). Then `snowvault topics` (numbered list) and `snowvault add 1 3 5-7` (numbers or topic ids).
 
 **Run the snowball.** Always `snowvault snowball --dry-run` first and show the user what would
 run (seed count, tiers); then `snowvault snowball`. It costs OpenAlex API calls and can take

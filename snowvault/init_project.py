@@ -113,11 +113,15 @@ def main():
     (root / CONFIG_NAME).write_text(cfg, encoding="utf-8")
     if args.copy_templates:
         shutil.copytree(TOOL_ROOT / "templates", root / "templates", dirs_exist_ok=True)
+    from obsidian import apply_template          # shared theme/settings, if you saved one
+    has_look = apply_template(resolve(vault), quiet=True)
     gi = root / ".gitignore"
     if not gi.exists():
         gi.write_text("misc/api-key.txt\n__pycache__/\n", encoding="utf-8")
 
-    print(f"Created project at {root}\n  vault: {resolve(vault)}   (Obsidian: 'Open folder as vault')\n"
+    look = ("shared Obsidian look applied" if has_look
+            else "tip: `snowvault obsidian save VAULT` makes every new vault look like VAULT")
+    print(f"Created project at {root}\n  vault: {resolve(vault)}   (Obsidian: 'Open folder as vault'; {look})\n"
           f"  seeds: {bib_dir}\n"
           f"Next, from anywhere inside {base}:\n"
           f"  snowvault topics          pick library topics: snowvault add 1 3\n"
