@@ -10,6 +10,14 @@ api_key_file  = "misc/api-key.txt"       # falls back to ~/.config/snowvault/ope
 delete_titles = "misc/delete_titles.txt"
 templates     = "templates"              # your overrides of the default note templates
 
+[seeds]                   # seeds = every *.bib in bib_dir + these library topics
+topics = []               # <library>/<topic>.bib; library set per user: `snowvault library DIR`
+                          # (manage with `snowvault topics | add | remove`)
+
+[seeds.tiers]             # optional tier overrides, beat '% tier:' comments in the .bib
+# some-topic = 2          # every entry of a topic
+# smith2024key = 1        # a single entry, by bib key
+
 [snowball]
 default_tier       = 3    # tier for .bib entries without a "% tier: N" comment
 results_per_search = 5    # semantic-search hits per hop

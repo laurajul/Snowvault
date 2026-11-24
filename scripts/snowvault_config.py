@@ -7,11 +7,17 @@ vault the notes are written into. Point any script at a project with
 
     --project DIR            (or the SNOWVAULT_PROJECT env var)
 
-If neither is given, the current directory is the project.
+If neither is given, the nearest snowvault.toml or .snowvault/snowvault.toml
+above the current directory is used (like git), else the current directory.
 
 A project's snowvault.toml is optional and every key is optional -- see
 snowvault.example.toml for the full list and defaults. Relative paths are
 resolved against the project directory.
+
+Seeds come from the project's own bib_dir plus any *topics* it selects from
+the shared *library*: one directory of topic .bib files (<topic>.bib), set
+once per user in ~/.config/snowvault/config.toml (`library = "DIR"`) or with
+$SNOWVAULT_LIBRARY.
 """
 
 import argparse
@@ -22,9 +28,29 @@ from pathlib import Path
 
 TOOL_ROOT = Path(__file__).resolve().parent.parent
 CONFIG_NAME = "snowvault.toml"
-USER_KEY_FILE = Path.home() / ".config" / "snowvault" / "openalex-api-key.txt"
+USER_CONFIG_DIR = Path.home() / ".config" / "snowvault"
+USER_KEY_FILE = USER_CONFIG_DIR / "openalex-api-key.txt"
+USER_CONFIG_FILE = USER_CONFIG_DIR / "config.toml"   # per-user settings shared by all projects
+
+
+def load_user_config():
+    if USER_CONFIG_FILE.is_file():
+        with open(USER_CONFIG_FILE, "rb") as f:
+            return tomllib.load(f)
+    return {}
+
+
+def library_dir():
+    """The shared topic library: $SNOWVAULT_LIBRARY > user config `library`; None if unset."""
+    v = os.environ.get("SNOWVAULT_LIBRARY") or load_user_config().get("library")
+    return Path(v).expanduser().resolve() if v else None
+
 
 DEFAULTS = {
+    "seeds": {
+        "topics": [],     # library topics (<library>/<topic>.bib) this project snowballs from
+        "tiers": {},      # tier overrides: {topic or bib key: 1|2|3}; beat '% tier:' comments
+    },
     "paths": {
         "vault": "vault",
         "bib_dir": "bibfiles",
@@ -83,13 +109,31 @@ def _merge(base, over):
     return out
 
 
+EMBED_DIR = ".snowvault"   # project embedded in another repo: <repo>/.snowvault/snowvault.toml
+
+
+def find_project_dir(start):
+    """Walk up from `start` (like git) to the nearest snowvault.toml or
+    .snowvault/snowvault.toml; return its directory, or None."""
+    start = Path(start).resolve()
+    for d in (start, *start.parents):
+        if (d / CONFIG_NAME).is_file():
+            return d
+        if (d / EMBED_DIR / CONFIG_NAME).is_file():
+            return d / EMBED_DIR
+    return None
+
+
 def resolve_project_dir(arg):
-    if arg:
-        return Path(arg).expanduser().resolve()
-    env = os.environ.get("SNOWVAULT_PROJECT")
-    if env:
-        return Path(env).expanduser().resolve()
-    return Path.cwd()
+    """--project > $SNOWVAULT_PROJECT > nearest config above cwd > cwd.
+    An explicit DIR may also be a repo holding .snowvault/."""
+    explicit = arg or os.environ.get("SNOWVAULT_PROJECT")
+    if explicit:
+        p = Path(explicit).expanduser().resolve()
+        if not (p / CONFIG_NAME).is_file() and (p / EMBED_DIR / CONFIG_NAME).is_file():
+            return p / EMBED_DIR
+        return p
+    return find_project_dir(Path.cwd()) or Path.cwd()
 
 
 class Config:
@@ -140,9 +184,34 @@ class Config:
         self.topics_per_paper = int(s["topics_per_paper"])
         self.tier_hops = {int(k): int(v) for k, v in s["tier_hops"].items()}
 
+        sd = raw["seeds"]
+        self.topics = [str(t) for t in sd["topics"]]
+        self.tier_overrides = {str(k): int(v) for k, v in sd["tiers"].items()}
+        self.library_dir = library_dir()
+
+    def topic_path(self, topic):
+        if self.library_dir is None:
+            raise SystemExit(f"Topic {topic!r} requested but no library is set: run "
+                             f"`snowvault library DIR` (writes {USER_CONFIG_FILE}) or set $SNOWVAULT_LIBRARY.")
+        p = self.library_dir / f"{topic}.bib"
+        if not p.is_file():
+            raise SystemExit(f"Topic {topic!r} not found: {p} does not exist (`snowvault topics` lists them).")
+        return p
+
+    def seed_bib_paths(self, bib_dir=None, extra_topics=()):
+        """Every seed .bib: all *.bib in bib_dir (default: the project's), then
+        each selected library topic. A note's `origin:` is the file's stem."""
+        bib_dir = Path(bib_dir) if bib_dir else self.bib_dir
+        paths = sorted(bib_dir.glob("*.bib")) if bib_dir.is_dir() else []
+        for t in dict.fromkeys([*self.topics, *extra_topics]):
+            p = self.topic_path(t)
+            if p not in paths:
+                paths.append(p)
+        return paths
+
     def _path(self, value):
         p = Path(value).expanduser()
-        return p if p.is_absolute() else self.project_dir / p
+        return p if p.is_absolute() else Path(os.path.normpath(self.project_dir / p))
 
     def load_api_key(self):
         """env var > project key file > per-user key file (shared by all projects)."""

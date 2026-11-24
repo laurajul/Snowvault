@@ -53,6 +53,10 @@ lets you query/filter "everything that came from media_theory.bib" in
 Obsidian. A seed listed in more than one .bib file picks up every one of
 those filenames in `origin:`.
 
+Seed files are every *.bib in the project's bib_dir plus each library topic
+the project selects ([seeds] topics in snowvault.toml, or --topic for one
+run): <library>/<topic>.bib, so a topic's name is also its `origin:` label.
+
 Each entry can carry a `% tier: 1|2|3` comment -- either inside the entry
 (between its opening `@type{key,` line and closing `}`) or on its own line
 directly above the entry. It controls how far the snowball goes for that
@@ -67,7 +71,8 @@ seed:
                              for one specific method/detail, not because
                              its neighborhood is worth exploring)
 
-An entry with no `% tier:` comment defaults to tier 3 (--default-tier to
+A project can override tiers in [seeds.tiers] (by bib key or by topic);
+those beat the comment. An entry with no `% tier:` comment defaults to tier 3 (--default-tier to
 change). A seed DOI listed in more than one .bib file uses the lowest
 (most expansive) of the tiers it's given.
 
@@ -476,6 +481,19 @@ def extract_entry_tier(entry, default_tier):
     return int(m.group(1)) if m else default_tier
 
 
+def entry_tier(entry, bib_stem, default_tier):
+    """Project overrides ([seeds.tiers] by bib key, then by topic/file stem)
+    beat the entry's own '% tier:' comment, which beats default_tier -- the
+    same library topic can matter more to one project than another."""
+    ov = CFG.tier_overrides
+    key = extract_bib_key(entry)
+    if key and key in ov:
+        return ov[key]
+    if bib_stem in ov:
+        return ov[bib_stem]
+    return extract_entry_tier(entry, default_tier)
+
+
 def build_stub_record(entry, tier):
     """For an entry with no doi/arXiv id and no confident OpenAlex
     title/author match: the .bib metadata needed to still write a manual
@@ -591,7 +609,7 @@ def parse_seed_entries(bib_path, default_tier, title_cache, allow_lookup, stats)
             stats["resource"] += 1
             continue
         title = extract_field(entry, "title")
-        tier = extract_entry_tier(entry, default_tier)
+        tier = entry_tier(entry, bib_path.stem, default_tier)
         doi = extract_entry_doi(entry)
         if doi:
             stats["doi"] += 1
@@ -1276,8 +1294,8 @@ def append_processed_seed(row):
 # Main
 # ---------------------------------------------------------------------------
 
-def discover_seed_dois(bib_dir, default_tier, title_cache, allow_lookup):
-    """Scan every *.bib file in bib_dir and return (bib_paths, ordered seed
+def discover_seed_dois(bib_paths, default_tier, title_cache, allow_lookup):
+    """Scan the given seed .bib files (CFG.seed_bib_paths()) and return (bib_paths, ordered seed
     DOI list, {doi: [bib filename stems that listed it]}, {doi: tier},
     {doi: (title, author_surname)}, {stub key: build_stub_record() dict},
     {stub key: [bib filename stems]}, a title/author-lookup stats dict). A
@@ -1286,7 +1304,6 @@ def discover_seed_dois(bib_dir, default_tier, title_cache, allow_lookup):
     tiers given to it -- if any bib file calls it tier 1, it gets the full
     snowball (irrelevant for a stub, which never snowballs, but kept
     consistent with how a real seed's tier is resolved)."""
-    bib_paths = sorted(bib_dir.glob("*.bib"))
     seed_dois, doi_to_bibs, doi_tier, doi_meta = [], {}, {}, {}
     stub_records, stub_to_bibs = {}, {}
     resource_records, resource_to_bibs, key_to_ref = {}, {}, {}
@@ -1329,6 +1346,9 @@ def main():
     add_project_arg(parser)
     parser.add_argument("--bib-dir", default=str(BIB_DIR),
                          help="Directory of seed .bib files, all of them processed (default: project bib_dir)")
+    parser.add_argument("--topic", action="append", default=[], metavar="TOPIC",
+                         help="Also seed from this library topic for this run only (repeatable); "
+                              "`snowvault add TOPIC` makes it permanent")
     parser.add_argument("--n", type=int, default=CFG.results_per_search, help="Results per semantic-search call (default from config, 5)")
     parser.add_argument("--cap", type=int, default=CFG.cap_per_seed,
                          help="Max unique papers per seed, seed+hop1+hop2+hop3 combined (default 40)")
@@ -1345,10 +1365,9 @@ def main():
               file=sys.stderr)
         sys.exit(1)
 
-    bib_dir = Path(args.bib_dir)
-    if not bib_dir.is_dir():
-        print(f"ERROR: bib directory not found: {bib_dir}", file=sys.stderr)
-        sys.exit(1)
+    bib_paths = CFG.seed_bib_paths(args.bib_dir, args.topic)
+    topics = list(dict.fromkeys([*CFG.topics, *args.topic]))
+    where = f"{Path(args.bib_dir)}" + (f" + topic(s) {', '.join(topics)}" if topics else "")
 
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     state = load_state()
@@ -1356,15 +1375,15 @@ def main():
 
     (bib_paths, seed_dois, doi_to_bibs, doi_tier, doi_meta, stub_records, stub_to_bibs, lookup_stats,
      resource_records, resource_to_bibs, key_to_ref) = \
-        discover_seed_dois(bib_dir, args.default_tier, title_cache, allow_lookup=not args.dry_run)
+        discover_seed_dois(bib_paths, args.default_tier, title_cache, allow_lookup=not args.dry_run)
     if not args.dry_run:
         save_state(state)  # persist any new title/author lookups even if nothing else runs below
 
     if not bib_paths:
-        print(f"No .bib files found in {bib_dir}. Nothing to do.")
+        print(f"No seed .bib files found ({where}). Nothing to do.")
         return
     if not seed_dois and not stub_records and not resource_records:
-        print(f"No DOIs found across {len(bib_paths)} .bib file(s) in {bib_dir}. Nothing to do.")
+        print(f"No DOIs found across {len(bib_paths)} .bib file(s) ({where}). Nothing to do.")
         return
 
     if lookup_stats["resolved"] or lookup_stats["unresolved"] or lookup_stats["not_yet_looked_up"]:
@@ -1380,7 +1399,7 @@ def main():
     resource_targets = list(resource_records) if args.force else [
         k for k in resource_records if (RESOURCE_PREFIX + k) not in processed]
     print(f"{len(seed_dois)} seed DOI(s) + {len(stub_records)} stub(s) + {len(resource_records)} resource(s) "
-          f"across {len(bib_paths)} .bib file(s) in {bib_dir}; to process: {len(targets)} seed(s), "
+          f"across {len(bib_paths)} .bib file(s) ({where}); to process: {len(targets)} seed(s), "
           f"{len(stub_targets)} stub(s), {len(resource_targets)} new resource(s) "
           f"(untagged entries default to tier {args.default_tier}).", file=sys.stderr)
     if not targets and not stub_targets and not resource_targets:

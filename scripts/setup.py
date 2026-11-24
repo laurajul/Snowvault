@@ -137,7 +137,7 @@ def main():
     v = ask_choice("\nWhere should notes go?", ["a new vault folder inside the project",
                                                  "an existing Obsidian vault"])
     if v == 1:
-        vault = root / ask("Vault folder name", "vault")
+        vault = root / ask("Vault folder name (Obsidian lists vaults by this name)", root.name)
     else:
         vault = Path(ask("Path to your vault")).expanduser().resolve()
         if not vault.is_dir():
