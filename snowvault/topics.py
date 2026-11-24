@@ -5,9 +5,12 @@ used by every project that selects them.
 
     snowvault library               show the library directory
     snowvault library DIR           set it (writes ~/.config/snowvault/config.toml)
-    snowvault topics                list topics; * = used by the current project
+    snowvault topics                numbered list of topics; ● = used by the current project
     snowvault add TOPIC...          add topics to the project's [seeds] topics
     snowvault remove TOPIC...       remove them (existing notes are kept)
+
+TOPIC is a topic id or its number from `snowvault topics`; ranges work too:
+    snowvault add 1 3 5-7
 
 A topic file may start with a header the listing shows:
 
@@ -17,13 +20,16 @@ A topic file may start with a header the listing shows:
 Then `snowvault snowball` seeds from the project's own bib_dir plus its topics;
 `snowvault snowball --topic X` adds one for a single run.
 """
+import os
 import re
+import shutil
 import sys
+import textwrap
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from snowvault_config import CONFIG_NAME, USER_CONFIG_FILE, library_dir, load_config  # noqa: E402
+from snowvault_config import CONFIG_NAME, EMBED_DIR, USER_CONFIG_FILE, library_dir, load_config  # noqa: E402
 
 ENTRY_RE = re.compile(r'^\s*@(?!comment|string|preamble)\w+\s*\{', re.I | re.M)
 HEADER_RE = re.compile(r'^%\s*(topic|description)\s*:\s*(.+?)\s*$', re.I)
@@ -89,22 +95,77 @@ def cmd_library(args):
         print(lib if lib else f"No library set. Run `snowvault library DIR` (writes {USER_CONFIG_FILE}).")
 
 
-def cmd_topics(cfg):
+def _style():
+    """ANSI styling only on a real terminal (and not with NO_COLOR / TERM=dumb)."""
+    on = sys.stdout.isatty() and not os.environ.get("NO_COLOR") and os.environ.get("TERM") != "dumb"
+    def s(code):
+        return (lambda t: f"\033[{code}m{t}\033[0m") if on else (lambda t: t)
+    return s("1"), s("2"), s("1;36"), s("32"), s("33")   # bold, dim, topic, green, yellow
+
+
+def library_files(lib):
+    """Topic files in listing order; their 1-based position is the topic's number."""
+    return sorted(lib.glob("*.bib"))
+
+
+def require_library(cfg):
     lib = cfg.library_dir
     if lib is None or not lib.is_dir():
         sys.exit(f"No library {'at ' + str(lib) if lib else 'set'}. Run `snowvault library DIR`.")
+    return lib
+
+
+def project_label(cfg):
+    d = cfg.project_dir
+    return d.parent.name if d.name == EMBED_DIR else d.name
+
+
+def cmd_topics(cfg):
+    bold, dim, topic, green, yellow = _style()
+    lib = require_library(cfg)
     used = set(cfg.topics)
-    files = sorted(lib.glob("*.bib"))
-    print(f"Library: {lib}" + (f"   (project: {cfg.project_dir})" if cfg.config_path else ""))
-    width = max((len(f.stem) for f in files), default=0)
-    for f in files:
-        title, desc, n = topic_info(f)
-        label = desc if title == f.stem else f"{title}: {desc}" if desc else title
-        print(f" {'*' if f.stem in used else ' '} {f.stem:<{width}}  {n:>3}  {label}")
-    for t in sorted(used - {f.stem for f in files}):
-        print(f" ! {t:<{width}}       missing from the library")
+    files = library_files(lib)
+    print(f"{bold('Library')}  {dim(str(lib))}")
+    if cfg.config_path:
+        n_used = len(used & {f.stem for f in files})
+        print(f"{bold('Project')}  {project_label(cfg)}  {dim(f'· {n_used} of {len(files)} topics in use')}")
+    print()
     if not files:
-        print("  (empty: add <topic>.bib files)")
+        print(dim("  (empty: add <topic>.bib files)"))
+    width = shutil.get_terminal_size((100, 20)).columns
+    numw = len(str(len(files)))
+    indent = " " * (numw + 5)                     # descriptions start under the topic id
+    idw = max((len(f.stem) for f in files), default=0)
+    for i, f in enumerate(files, 1):
+        title, desc, n = topic_info(f)
+        mark = green("●") if f.stem in used else dim("○")
+        label = f"{title}  " if title != f.stem else ""
+        print(f"  {dim(str(i).rjust(numw))} {mark} {topic(f.stem.ljust(idw))}  {label}{dim(f'({n})')}")
+        for line in textwrap.wrap(desc, max(30, width - len(indent))):
+            print(indent + dim(line))
+        print()
+    for t in sorted(used - {f.stem for f in files}):
+        print(f"  {yellow('!')} {topic(t)}  {yellow('used by this project but missing from the library')}\n")
+    hint = "snowvault add 1 3 5-7   ·   snowvault remove 2"
+    print(dim(f"{green('●')} in use   ○ not in use   (n) entries   ·   {hint}" if cfg.config_path
+              else f"(n) entries   ·   run inside a project to add topics: {hint}"))
+
+
+def resolve_topic_args(cfg, args):
+    """Topic ids, 'foo.bib', numbers from `snowvault topics` (3) and ranges (5-7) -> ids."""
+    files = None
+    out = []
+    for a in args:
+        m = re.fullmatch(r"(\d+)(?:-(\d+))?", a)
+        if not m:
+            out.append(Path(a).stem)
+            continue
+        files = files or library_files(require_library(cfg))
+        lo, hi = int(m.group(1)), int(m.group(2) or m.group(1))
+        if not (1 <= lo <= hi <= len(files)):
+            sys.exit(f"{a}: no such topic number (1-{len(files)}; see `snowvault topics`).")
+        out += [f.stem for f in files[lo - 1:hi]]
+    return out
 
 
 def cmd_add_remove(cfg, names, add):
@@ -112,9 +173,9 @@ def cmd_add_remove(cfg, names, add):
         sys.exit(f"No {CONFIG_NAME} found here or above. Run inside a project "
                  f"(or `snowvault init --embed`).")
     if not names:
-        sys.exit(f"usage: snowvault {'add' if add else 'remove'} TOPIC...")
+        sys.exit(f"usage: snowvault {'add' if add else 'remove'} TOPIC|NUMBER...  (numbers from `snowvault topics`)")
     topics = list(cfg.topics)
-    for n in (Path(n).stem for n in names):       # tolerate "foo.bib"
+    for n in resolve_topic_args(cfg, names):
         if add:
             cfg.topic_path(n)                     # exits with a hint if unknown
             if n not in topics:
@@ -123,10 +184,19 @@ def cmd_add_remove(cfg, names, add):
             topics.remove(n)
         else:
             print(f"  {n}: not in this project's topics", file=sys.stderr)
+    before = list(cfg.topics)
     write_project_topics(cfg.config_path, topics)
-    print(f"{cfg.config_path}: topics = {topics}")
-    if add:
-        print("Run `snowvault snowball --dry-run` to see what's new.")
+    bold, dim, topic, green, _ = _style()
+    changed = [t for t in topics if t not in before] if add else [t for t in before if t not in topics]
+    verb = "Added" if add else "Removed"
+    if changed:
+        print(f"{bold(verb)}  " + ", ".join(topic(t) for t in changed))
+    else:
+        print(dim("Nothing changed (" + ("already in" if add else "not in") + " this project)."))
+    print(f"{bold('Project topics')} {dim('(' + project_label(cfg) + ')')}  "
+          + (", ".join(topics) if topics else dim("none")))
+    if add and changed:
+        print(dim("Next: snowvault snowball --dry-run"))
 
 
 def main():

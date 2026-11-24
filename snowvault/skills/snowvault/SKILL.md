@@ -33,7 +33,7 @@ writing BibTeX by hand, append it to `<library>/<topic>.bib`, include `doi =` wh
 bib key unique across the library, and put `% tier: N` above it only if the user gave a depth.
 
 **Start a vault in a repo.** At the repo root: `snowvault init --embed` (creates `.snowvault/` and
-`paper/vault/`; `--vault DIR` to change). Then `snowvault topics` and `snowvault add TOPIC...`.
+`paper/vault/`; `--vault DIR` to change). Then `snowvault topics` (numbered list) and `snowvault add 1 3 5-7` (numbers or topic ids).
 
 **Run the snowball.** Always `snowvault snowball --dry-run` first and show the user what would
 run (seed count, tiers); then `snowvault snowball`. It costs OpenAlex API calls and can take

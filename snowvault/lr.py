@@ -9,8 +9,8 @@ Single entry point:  snowvault <command> [args...]
     snowvault delete     delete notes listed in delete_titles (delete_titles.py)
 
     snowvault library [DIR]     show / set the shared topic library  (topics.py)
-    snowvault topics            list library topics (* = used by this project)
-    snowvault add TOPIC...      seed this project from library topics
+    snowvault topics            numbered list of library topics (● = used by this project)
+    snowvault add TOPIC...      seed this project from library topics (ids or numbers: add 1 3 5-7)
     snowvault remove TOPIC...
     snowvault links             file <library>/links.txt into topic .bib files  (links.py)
 

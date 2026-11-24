@@ -22,8 +22,8 @@ In a repo you already work in (code + paper):
 cd my-project
 snowvault init --embed            # .snowvault/ (hidden: config, state) + paper/vault/
 snowvault library ~/research-library   # once per machine: your shared topic library
-snowvault topics                  # list topics; * = used here
-snowvault add some-topic other-topic
+snowvault topics                  # numbered list; ● = used here
+snowvault add 2 5               # or by id: snowvault add some-topic
 snowvault snowball --dry-run
 snowvault snowball
 ```
@@ -34,7 +34,7 @@ Or a standalone project with the interactive wizard: `snowvault setup`. It asks 
 
 - **Tool vs. project.** The `snowvault/` package (scripts, `templates/`, `snowvault.example.toml`, `skills/`) is the tool. A *project* is a directory with `snowvault.toml`, `bibfiles/`, `state/`, `misc/` and a vault. One checkout serves any number of projects. The project is found like git finds a repo: `--project DIR`, else `SNOWVAULT_PROJECT`, else the nearest `snowvault.toml` or `.snowvault/snowvault.toml` above the current directory.
 - **Embedding in an existing repo.** To add a vault to a code/paper repo you already work in, run `snowvault init --embed` at its root (`--vault paper/vault` is the default; `--bib-dir` to seed from elsewhere). The machinery goes into a hidden `.snowvault/`; only the vault is visible, and `snowvault` works from any subdirectory.
-- **Topic library.** Keep seeds you reuse across projects in one central folder of topic files (`<library>/<topic>.bib`, e.g. `artist-positions.bib`), ideally its own git repo. Set it once with `snowvault library DIR` (stored in `~/.config/snowvault/config.toml`, next to the API key). In a project, `snowvault topics` lists them (`*` = used here), `snowvault add TOPIC` / `snowvault remove TOPIC` edit the project's `[seeds] topics`, and `snowvault snowball --topic TOPIC` uses one for a single run. A topic's name becomes the `origin:` of the notes it brings in. Start a topic file with `% topic: Title` and `% description: ...` lines for the listing.
+- **Topic library.** Keep seeds you reuse across projects in one central folder of topic files (`<library>/<topic>.bib`, e.g. `artist-positions.bib`), ideally its own git repo. Set it once with `snowvault library DIR` (stored in `~/.config/snowvault/config.toml`, next to the API key). In a project, `snowvault topics` shows them numbered (● = used here), `snowvault add TOPIC` / `snowvault remove TOPIC` (ids or numbers: `snowvault add 1 3 5-7`) edit the project's `[seeds] topics`, and `snowvault snowball --topic TOPIC` uses one for a single run. A topic's name becomes the `origin:` of the notes it brings in. Start a topic file with `% topic: Title` and `% description: ...` lines for the listing.
 - **Links inbox.** Paste URLs into `<library>/links.txt` under `[topic-id]` headings (`[a, b]` for several topics; `URL | Title | Author | YYYY-MM-DD` for pages that can't be fetched) and run `snowvault links` (`--dry-run` first). DOI and arXiv links get BibTeX from doi.org and become snowballable works; other pages become resource entries from their own metadata (citation/OpenGraph/JSON-LD tags). Links already in the library are only copied into new topics. Whatever can't be resolved stays in the inbox with the reason; `--new-topics` creates files for unknown topic ids.
 - **Topic tags.** Notes get `tags: [topic/<origin>]` from the topic/.bib they came from, so Obsidian can filter and color the graph by topic. Prefix in `[notes] tag_prefix` (`""` = off). Only new notes get them (paper notes are never rewritten).
 - **Claude Code.** `snowvault install-skill` links the bundled skill into `~/.claude/skills/`, so a Claude Code session in any repo knows the commands, the library and the rules (e.g. "add these links to generative-cinema and snowball").
