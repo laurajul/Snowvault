@@ -1,6 +1,6 @@
 ---
 name: snowvault
-description: Literature research with the `snowvault` CLI - topic .bib library, OpenAlex snowball, Obsidian vault. Use when the user pastes a paper or web link (arXiv, DOI, Reddit, YouTube, article...) to file or collect, wants to add papers, links or sources to a research topic, process the links inbox, start or extend a literature vault in a repo, list/select topics, snowball related work, or asks about .snowvault/, paper/vault/, the research library or tiers.
+description: Literature research with the `snowvault` CLI - topic .bib library, OpenAlex snowball, Obsidian vault. Use when the user pastes a paper or web link (arXiv, DOI, Reddit, YouTube, article...) to file or collect, wants to add papers, links or sources to a research topic, process the links inbox, start or extend a literature vault in a repo, list/select topics, snowball related work, or asks about .snowvault/, the project's vault, the research library or tiers.
 ---
 
 # snowvault
@@ -16,7 +16,7 @@ details.
 |---|---|---|
 | Topic library | `snowvault library` prints it | one `<topic>.bib` per topic, shared by all projects, its own git repo; `links.txt` there is the inbox |
 | Project config + state | `<repo>/.snowvault/` (or a standalone dir with `snowvault.toml`) | found by walking up from cwd, like git |
-| Vault | path in the project's `snowvault.toml`, usually `<repo>/paper/vault/` | open in Obsidian |
+| Vault | path in the project's `snowvault.toml`, usually `<repo>/paper/<NAME>/` | open in Obsidian |
 
 ## Common tasks
 
@@ -52,8 +52,9 @@ add the heading; unknown topic -> ask, then `--new-topics`).
 hand, append it to `<library>/<topic>.bib`, include `doi =` when known, keep the bib key unique
 across the library, and put `% tier: N` above it only if the user gave a depth.
 
-**Start a vault in a repo.** At the repo root: `snowvault init --embed` (creates `.snowvault/` and
-`paper/vault/`; `--vault DIR` to change). Then `snowvault topics` (numbered list) and `snowvault add 1 3 5-7` (numbers or topic ids).
+**Start a vault in a repo.** At the repo root: `snowvault init "NAME"` (creates `.snowvault/` and
+the vault `paper/NAME/`; `--vault PATH` to put it elsewhere). The folder name is the vault's name in
+Obsidian, so ask the user for a distinctive one if they didn't give it (default: the repo's name). Then `snowvault topics` (numbered list) and `snowvault add 1 3 5-7` (numbers or topic ids).
 
 **Run the snowball.** Always `snowvault snowball --dry-run` first and show the user what would
 run (seed count, tiers); then `snowvault snowball`. It costs OpenAlex API calls and can take

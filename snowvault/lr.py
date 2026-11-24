@@ -3,7 +3,7 @@
 Single entry point:  snowvault <command> [args...]
 
     snowvault setup      interactive project wizard
-    snowvault init DIR   non-interactive scaffold
+    snowvault init NAME  set up a project in this repo, vault at paper/NAME/
     snowvault snowball   seeds -> OpenAlex -> vault notes   (snowball_to_vault.py)
     snowvault flag       flag blacklisted notes, then delete (flag_blacklisted.py)
     snowvault delete     delete notes listed in delete_titles (delete_titles.py)

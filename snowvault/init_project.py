@@ -2,17 +2,22 @@
 """
 Scaffold a new literature-review project.
 
-Standalone project directory:
+In an existing repo (the usual case; machinery hidden in <repo>/.snowvault/,
+only the vault visible):
 
-    snowvault init ~/snowvault/my-topic [--vault NAME]
+    snowvault init [NAME]          vault at paper/NAME/ (default NAME: the repo's folder name)
+        --repo DIR                 repo root (default: current directory)
+        --vault PATH               put the vault somewhere else (relative to the repo)
+        --bib-dir DIR              local seed .bib dir (default: .snowvault/bibfiles/)
 
-Embedded in an existing repo (machinery hidden in <repo>/.snowvault/, only the
-vault visible):
+The vault folder's name is the vault's name in Obsidian, so give every project
+its own (e.g. `snowvault init "Drawing ImageNet"`).
 
-    snowvault init --embed [REPO] [--vault paper/vault] [--bib-dir DIR]
+Standalone project directory (no repo):
 
-REPO defaults to the current directory. --vault / --bib-dir are relative to
-the project dir (standalone) or the repo root (--embed); absolute paths work
+    snowvault init --standalone ~/snowvault/my-topic [NAME]
+
+Paths are relative to the repo root (or the standalone dir); absolute paths work
 too. Creates snowvault.toml, bibfiles/ (unless --bib-dir points elsewhere),
 state/, misc/ (with a .gitignore that keeps the API key out of git) and the
 vault folder; --copy-templates adds editable note templates. Afterwards every
@@ -42,14 +47,21 @@ def set_path(cfg, key, value):
                   cfg, count=1, flags=re.M)
 
 
+def resolve_dir(base, p):
+    p = Path(p).expanduser()
+    return p if p.is_absolute() else (base / p).resolve()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("dir", nargs="?", default=None,
-                    help="project dir (standalone, required) or repo root (--embed, default: cwd)")
-    ap.add_argument("--embed", action="store_true",
-                    help=f"put the project in DIR/{EMBED_DIR}/ (for an existing code/paper repo)")
+    ap.add_argument("name", nargs="?", default=None,
+                    help="vault name = its folder name = its name in Obsidian (default: the repo/project folder's name)")
+    ap.add_argument("--repo", default=None, help=f"repo root to embed into (default: cwd); project goes in {EMBED_DIR}/")
+    ap.add_argument("--standalone", metavar="DIR", default=None,
+                    help="create a standalone project directory instead of embedding into a repo")
+    ap.add_argument("--embed", action="store_true", help=argparse.SUPPRESS)   # old flag; embedding is the default now
     ap.add_argument("--vault", default=None,
-                    help="vault location (default: the project folder's name, or paper/vault with --embed)")
+                    help="vault path, overriding NAME (default: paper/NAME in a repo, NAME standalone)")
     ap.add_argument("--bib-dir", default=None,
                     help="seed .bib directory (default: bibfiles/ inside the project)")
     ap.add_argument("--vault-name", default=None, help=argparse.SUPPRESS)  # old spelling of --vault
@@ -57,16 +69,21 @@ def main():
                     help="copy the default note templates into the project's templates/ for editing")
     args = ap.parse_args()
 
-    if args.embed:
-        base = Path(args.dir or ".").expanduser().resolve()   # paths given relative to the repo
-        root = base / EMBED_DIR
-        vault = args.vault or args.vault_name or "paper/vault"
+    if args.name and ("/" in args.name or args.name in (".", "..")):
+        ap.error(f"NAME is a folder name, not a path ({args.name!r}); use --vault PATH, "
+                 f"--repo DIR or --standalone DIR")
+    if args.standalone:
+        base = root = Path(args.standalone).expanduser().resolve()
+        vault = args.vault or args.vault_name or args.name or root.name
     else:
-        if not args.dir:
-            ap.error("DIR is required (or use --embed inside a repo)")
-        base = root = Path(args.dir).expanduser().resolve()
-        # default: the project folder's name, so vaults are distinguishable in Obsidian
-        vault = args.vault or args.vault_name or root.name
+        base = Path(args.repo or ".").expanduser().resolve()   # paths given relative to the repo
+        root = base / EMBED_DIR
+        vault = args.vault or args.vault_name or f"paper/{args.name or base.name}"
+    if Path(vault).name.lower() == "vault":
+        print("Note: a vault folder called 'vault' shows up as 'vault' in Obsidian; "
+              "a unique NAME is easier to tell apart.", file=sys.stderr)
+    if resolve_dir(base, vault).exists() and any(resolve_dir(base, vault).iterdir()):
+        print(f"Note: {resolve_dir(base, vault)} already exists; using it as the vault.", file=sys.stderr)
 
     if (root / CONFIG_NAME).exists():
         sys.exit(f"{root / CONFIG_NAME} already exists; not overwriting.")
@@ -100,8 +117,10 @@ def main():
     if not gi.exists():
         gi.write_text("misc/api-key.txt\n__pycache__/\n", encoding="utf-8")
 
-    print(f"Created project at {root}\n  vault: {resolve(vault)}\n  seeds: {bib_dir}\n"
-          f"Next: add .bib seeds, then from anywhere inside {base}:\n"
+    print(f"Created project at {root}\n  vault: {resolve(vault)}   (Obsidian: 'Open folder as vault')\n"
+          f"  seeds: {bib_dir}\n"
+          f"Next, from anywhere inside {base}:\n"
+          f"  snowvault topics          pick library topics: snowvault add 1 3\n"
           f"  snowvault snowball --dry-run")
 
 

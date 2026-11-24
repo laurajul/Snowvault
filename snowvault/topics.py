@@ -171,7 +171,7 @@ def resolve_topic_args(cfg, args):
 def cmd_add_remove(cfg, names, add):
     if cfg.config_path is None:
         sys.exit(f"No {CONFIG_NAME} found here or above. Run inside a project "
-                 f"(or `snowvault init --embed`).")
+                 f"(or `snowvault init NAME` at the repo root).")
     if not names:
         sys.exit(f"usage: snowvault {'add' if add else 'remove'} TOPIC|NUMBER...  (numbers from `snowvault topics`)")
     topics = list(cfg.topics)

@@ -20,7 +20,7 @@ In a repo you already work in (code + paper):
 
 ```bash
 cd my-project
-snowvault init --embed            # .snowvault/ (hidden: config, state) + paper/vault/
+snowvault init "My Project"       # .snowvault/ (hidden: config, state) + vault at paper/My Project/
 snowvault library ~/research-library   # once per machine: your shared topic library
 snowvault topics                  # numbered list; ● = used here
 snowvault add 2 5               # or by id: snowvault add some-topic
@@ -28,12 +28,12 @@ snowvault snowball --dry-run
 snowvault snowball
 ```
 
-Or a standalone project with the interactive wizard: `snowvault setup`. It asks where the project lives, which Obsidian vault to write into (new or existing), where your `.bib` seeds are (e.g. a Zotero Better BibTeX auto-export folder), your OpenAlex key, and a few defaults. It writes `snowvault.toml`, optional editable templates, a Dataview dashboard note, and can run `git init`. For a non-interactive scaffold: `snowvault init DIR`.
+Or a standalone project with the interactive wizard: `snowvault setup`. It asks where the project lives, which Obsidian vault to write into (new or existing), where your `.bib` seeds are (e.g. a Zotero Better BibTeX auto-export folder), your OpenAlex key, and a few defaults. It writes `snowvault.toml`, optional editable templates, a Dataview dashboard note, and can run `git init`. For a non-interactive standalone scaffold: `snowvault init --standalone DIR [NAME]`.
 
 ## Concepts
 
 - **Tool vs. project.** The `snowvault/` package (scripts, `templates/`, `snowvault.example.toml`, `skills/`) is the tool. A *project* is a directory with `snowvault.toml`, `bibfiles/`, `state/`, `misc/` and a vault. One checkout serves any number of projects. The project is found like git finds a repo: `--project DIR`, else `SNOWVAULT_PROJECT`, else the nearest `snowvault.toml` or `.snowvault/snowvault.toml` above the current directory.
-- **Embedding in an existing repo.** To add a vault to a code/paper repo you already work in, run `snowvault init --embed` at its root (`--vault paper/vault` is the default; `--bib-dir` to seed from elsewhere). The machinery goes into a hidden `.snowvault/`; only the vault is visible, and `snowvault` works from any subdirectory.
+- **Embedding in an existing repo.** To add a vault to a code/paper repo you already work in, run `snowvault init NAME` at its root. The vault goes to `paper/NAME/`; NAME defaults to the repo's folder name, and since a vault's folder name is its name in Obsidian, give each project its own. `--vault PATH` puts it elsewhere, `--bib-dir` seeds from elsewhere. The machinery goes into a hidden `.snowvault/`; only the vault is visible, and `snowvault` works from any subdirectory.
 - **Topic library.** Keep seeds you reuse across projects in one central folder of topic files (`<library>/<topic>.bib`, e.g. `artist-positions.bib`), ideally its own git repo. Set it once with `snowvault library DIR` (stored in `~/.config/snowvault/config.toml`, next to the API key). In a project, `snowvault topics` shows them numbered (● = used here), `snowvault add TOPIC` / `snowvault remove TOPIC` (ids or numbers: `snowvault add 1 3 5-7`) edit the project's `[seeds] topics`, and `snowvault snowball --topic TOPIC` uses one for a single run. A topic's name becomes the `origin:` of the notes it brings in. Start a topic file with `% topic: Title` and `% description: ...` lines for the listing.
 - **Links inbox.** Paste URLs into `<library>/links.txt` under `[topic-id]` headings (`[a, b]` for several topics; `URL | Title | Author | YYYY-MM-DD` for pages that can't be fetched) and run `snowvault links` (`--dry-run` first), or skip the inbox: `snowvault links --topic ID 'URL' ...` (`--dry-run` without a topic just shows what the links are). DOI and arXiv links get BibTeX from doi.org and become snowballable works; YouTube, Vimeo, Reddit, X, TikTok and SoundCloud links are read via their oEmbed endpoints (which work where the page blocks scripts); other pages become resource entries from their own metadata (citation/OpenGraph/JSON-LD tags). A blocked or generic page counts as failed, never as metadata. Links already in the library are only copied into new topics. Whatever can't be resolved stays in the inbox with the reason; `--new-topics` creates files for unknown topic ids.
 - **Topic tags.** Notes get `tags: [topic/<origin>]` from the topic/.bib they came from, so Obsidian can filter and color the graph by topic. Prefix in `[notes] tag_prefix` (`""` = off). Only new notes get them (paper notes are never rewritten).
